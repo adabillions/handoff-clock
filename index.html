@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f3fb">
+  <meta name="description" content="Find shared working hours across time zones and share your team's handoff window.">
+  <title>Handoff Clock — Team overlap planner</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="clock.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <div>
+      <h1><span class="mark" aria-hidden="true"><i></i><i></i></span> Handoff Clock</h1>
+      <p>Find shared working hours across time zones.</p>
+    </div>
+    <button id="share" class="button share" type="button">Copy planner link <span aria-hidden="true">↗</span></button>
+  </header>
+  <section class="board" aria-label="Team overlap planner">
+    <div class="board-head">
+      <h2>UTC day</h2>
+      <div class="date-controls">
+        <button id="prev" type="button" aria-label="Previous UTC day">‹</button>
+        <input id="date" type="date" min="2000-01-01" max="2099-12-31" aria-label="Planning date in UTC" required>
+        <button id="next" type="button" aria-label="Next UTC day">›</button>
+      </div>
+    </div>
+    <div class="panels">
+      <div class="chart">
+        <div class="timeline-head">
+          <span>City</span>
+          <div class="scale" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+        </div>
+        <div id="rows"></div>
+        <div class="timeline-row shared-row"><div class="row-name"><b>Everyone</b><small>Shared hours</small></div><div id="shared-bar" class="track" role="img" aria-label="Shared hours"></div></div>
+        <div class="legend"><span><i class="swatch"></i> Working hours</span><span><i class="swatch common"></i> Shared hours</span></div>
+      </div>
+      <aside class="result">
+        <h2>Shared time</h2>
+        <p id="total" class="total" aria-live="polite" aria-atomic="true">…</p>
+        <div id="ranges" class="ranges"></div>
+        <button id="copy" class="button secondary" type="button">Copy handoff summary</button>
+      </aside>
+    </div>
+  </section>
+  <section class="settings" aria-labelledby="settings-title">
+    <div class="settings-head"><h2 id="settings-title">Team hours</h2><button id="add" class="button add" type="button">+ Add city</button></div>
+    <p>Set each city's local working hours. An earlier end time runs overnight. Matching times mean 24 hours.</p>
+    <div id="editors"></div>
+  </section>
+  <p id="status" role="status" class="status"></p>
+  <div id="manual" hidden><label id="manual-label" for="manual-text"></label><textarea id="manual-text" rows="5" readonly></textarea><button id="dismiss" type="button">Done</button></div>
+  <noscript>Enable JavaScript to calculate overlapping working hours.</noscript>
+</main>
+</body>
+</html>
