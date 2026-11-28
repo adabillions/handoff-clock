@@ -24,6 +24,11 @@ test("overnight hours span both ends of a UTC day", () => {
 test("quarter-hour offsets and all-day windows", () => {
   assert.deepEqual(calculate("2026-05-01", [shift("Asia/Kathmandu", 540, 600), shift("Europe/London", 0, 0)]).shared, [[195,255]]);
 });
+test("compact local windows preserve both dates or UTC offsets at a transition", () => {
+  assert.equal(localInterval("2026-07-15", [780, 960], "Africa/Lagos", true), "15 Jul · 14:00–17:00 GMT+1");
+  assert.match(localInterval("2026-05-01", [1320, 1440], "UTC", true), /01 May.*02 May/);
+  assert.match(localInterval("2026-11-01", [300, 420], "America/New_York", true), /GMT-4.*GMT-5/);
+});
 test("disjoint teams have no shared time", () => {
   assert.deepEqual(calculate("2026-07-15", [shift("UTC",0,60),shift("UTC",120,180)]).shared, []);
 });

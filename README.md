@@ -8,9 +8,9 @@ Find the hours when teammates in different time zones are all available. Set eac
 
 ## Plan a handoff
 
-1. Choose a date. The chart runs from midnight to midnight **UTC** on that day.
+1. Choose a date, step a day at a time with the arrows, or return to **Today**. The chart runs from midnight to midnight **UTC**.
 2. Adjust a city's time zone and working hours, or add another city. You can compare up to eight schedules in 15-minute increments.
-3. Expand a shared interval to see both endpoints in each city, including the local date and UTC offset.
+3. Read the hatched hours to find the team's shared window. The clock face shows the same day, with midnight at the top and each city's hours on a separate ring. Expand **Local times** to see the interval in each city.
 4. Select **Copy handoff summary** for plain text or **Copy planner link** to share the same date and schedules.
 
 Lagos, London, and New York start with example hours of 09:00–17:00 local time. An earlier end time represents an overnight shift. Matching start and end times mean all-day availability. Hours recur every day, including weekends.

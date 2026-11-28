@@ -76,13 +76,22 @@
     return zone.split("/").at(-1).replaceAll("_", " ");
   }
 
-  function localInterval(date, range, zone) {
+  function localInterval(date, range, zone, compact = false) {
     const start = Date.parse(date + "T00:00:00Z");
     const fmt = new Intl.DateTimeFormat("en-GB", {
       timeZone: zone, day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit",
       hourCycle: "h23", timeZoneName: "shortOffset"
     });
-    return range.map(minute => fmt.format(start + minute * 60000)).join(" → ");
+    const endpoints = range.map(minute => start + minute * 60000);
+    if (compact) {
+      const [a, b] = endpoints.map(instant => Object.fromEntries(
+        fmt.formatToParts(instant).map(part => [part.type, part.value])
+      ));
+      if (a.day === b.day && a.month === b.month && a.timeZoneName === b.timeZoneName) {
+        return a.day + " " + a.month + " · " + a.hour + ":" + a.minute + "–" + b.hour + ":" + b.minute + " " + a.timeZoneName;
+      }
+    }
+    return endpoints.map(instant => fmt.format(instant)).join(" → ");
   }
 
   function encode(state) {

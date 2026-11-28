@@ -1,8 +1,10 @@
 "use strict";
 const {DEFAULT_TEAM, MAX_CITIES, validDate, validTeam, calculate, hhmm, city, localInterval, encode, decode} = HandoffClock;
 const $ = id => document.getElementById(id);
+const cityColors = ["#9bcdbd", "#eab993", "#b5bfdf", "#d7adc0", "#b8c89a", "#9dcdd9", "#dcc89a", "#b7acda"];
 let statusTimer;
-function confirmCopy(message) {
+let copyTrigger;
+function showNotice(message) {
   clearTimeout(statusTimer);
   $("status").textContent = message;
   statusTimer = setTimeout(() => {
@@ -37,47 +39,80 @@ function duration(minutes) {
   return (h && m) ? h + "h " + m + "m" : (h ? h + "h" : m + "m");
 }
 function rangeText(range) { return range.map(hhmm).join("–") + " UTC"; }
-function fillBar(bar, intervals, label) {
-  bar.replaceChildren();
+function addSegments(bar, intervals, className) {
   for (const [start, end] of intervals) {
-    const fill = element("span", "fill");
+    const fill = element("span", className);
     fill.style.left = (start / 1440 * 100) + "%";
     fill.style.width = ((end - start) / 1440 * 100) + "%";
     bar.append(fill);
   }
+}
+function fillBar(bar, intervals, label) {
+  bar.replaceChildren();
+  addSegments(bar, intervals, "fill");
   const text = label + " · " + (intervals.length ? intervals.map(rangeText).join(", ") : "no hours");
   bar.setAttribute("aria-label", text);
   bar.title = text;
 }
+function renderDial(rows, shared) {
+  const lanes = [shared, ...rows];
+  const spacing = Math.min(5, 18 / lanes.length);
+  const track = "#3d6057";
+  const rings = lanes.map((ranges, index) => {
+    const ring = element("div", "ring");
+    const color = index === 0 ? "#d1efad" : cityColors[index - 1];
+    const stops = [track + " 0turn"];
+    for (const [start, end] of ranges) {
+      const from = start / 1440 + "turn", to = end / 1440 + "turn";
+      stops.push(track + " " + from, color + " " + from, color + " " + to, track + " " + to);
+    }
+    stops.push(track + " 1turn");
+    const inset = 13 + index * spacing;
+    ring.style.inset = inset + "%";
+    ring.style.background = "conic-gradient(" + stops.join(",") + ")";
+    ring.style.setProperty("--ring-width", (spacing * .76 / (50 - inset) * 100) + "%");
+    return ring;
+  });
+  $("rings").replaceChildren(...rings);
+}
 function render() {
-  $("date").value = plan.date;
+  if ($("date").value !== plan.date) $("date").value = plan.date;
   $("prev").disabled = plan.date <= "2000-01-01";
   $("next").disabled = plan.date >= "2099-12-31";
+  $("today").disabled = plan.date === today;
+  $("city-count").textContent = plan.team.length === 1 ? "1 city" : plan.team.length + " cities";
   $("add").disabled = plan.team.length >= MAX_CITIES;
   const {rows, shared} = calculate(plan.date, plan.team);
   const chartRows = plan.team.map((member, i) => {
     const row = element("div", "timeline-row");
+    row.style.setProperty("--bar", cityColors[i]);
+    row.style.setProperty("--dot", cityColors[i]);
     const name = element("div", "row-name");
     const hours = member.start === member.end ? "24 hours" : hhmm(member.start) + "–" + hhmm(member.end);
     name.append(element("b", "", city(member.zone)), element("small", "", hours));
     const track = element("div", "track");
     track.setAttribute("role", "img");
     fillBar(track, rows[i], city(member.zone));
+    addSegments(track, shared, "overlap");
     row.append(name, track);
     return row;
   });
   $("rows").replaceChildren(...chartRows);
   fillBar($("shared-bar"), shared, "Shared working hours");
+  renderDial(rows, shared);
   const minutes = shared.reduce((sum, [start, end]) => sum + end - start, 0);
   $("total").textContent = minutes ? duration(minutes) : "0h";
+  $("total").classList.toggle("long-value", $("total").textContent.length > 3);
   $("total").setAttribute("aria-label", minutes + " minutes of shared time");
   const rangeNodes = shared.map(range => {
     const details = element("details");
-    details.append(element("summary", "", rangeText(range)));
+    const summary = element("summary", "", rangeText(range));
+    summary.append(element("small", "local-toggle", "Local times"));
+    details.append(summary);
     const list = element("ul");
     plan.team.forEach(({zone}) => {
       const item = element("li");
-      item.append(element("b", "", city(zone)), element("span", "", localInterval(plan.date, range, zone)));
+      item.append(element("b", "", city(zone)), element("span", "", localInterval(plan.date, range, zone, true)));
       list.append(item);
     });
     details.append(list);
@@ -150,11 +185,12 @@ function summary() {
   }
   return lines.join("\n");
 }
-async function copy(text, message) {
+async function copy(text, message, trigger) {
+  copyTrigger = trigger;
   try {
     await navigator.clipboard.writeText(text);
     $("manual").hidden = true;
-    confirmCopy(message);
+    showNotice(message);
   } catch {
     $("manual").hidden = false;
     $("manual-label").textContent = "Select and copy the text below.";
@@ -165,17 +201,23 @@ async function copy(text, message) {
 }
 $("prev").onclick = () => moveDate(-1);
 $("next").onclick = () => moveDate(1);
-$("date").onchange = e => setDate(e.target.value);
-$("copy").onclick = () => copy(summary(), "Handoff summary copied.");
+$("today").onclick = () => setDate(today);
+$("date").onchange = e => {
+  if (validDate(e.target.value)) setDate(e.target.value);
+};
+$("date").onblur = e => {
+  if (!validDate(e.target.value)) setDate(e.target.value);
+};
+$("copy").onclick = () => copy(summary(), "Handoff summary copied.", $("copy"));
 $("share").onclick = () => {
   if (!["http:", "https:"].includes(location.protocol)) {
-    copy(summary(), "Handoff summary copied.");
+    copy(summary(), "Handoff summary copied.", $("share"));
     return;
   }
   const url = new URL(location.href);
   url.search = "";
   url.hash = encode(plan);
-  copy(url.toString(), "Planner link copied.");
+  copy(url.toString(), "Planner link copied.", $("share"));
 };
 if (location.protocol === "file:") $("share").textContent = "Copy schedule";
 $("add").onclick = () => {
@@ -185,10 +227,14 @@ $("add").onclick = () => {
   editTeam(); save();
   $("editors").lastElementChild.querySelector("select").focus();
 };
-$("dismiss").onclick = () => { $("manual").hidden = true; $("copy").focus(); };
+$("dismiss").onclick = () => { $("manual").hidden = true; copyTrigger.focus(); };
+document.querySelector(".skip").onclick = event => {
+  event.preventDefault();
+  $("date").focus();
+};
 window.addEventListener("hashchange", () => {
   const next = decode(location.hash);
-  if (next) { plan = next; editTeam(); render(); $("status").textContent = "Shared planner loaded."; }
+  if (next) { plan = next; editTeam(); render(); showNotice("Shared planner loaded."); }
   else if (location.hash) $("status").textContent = "This planner link could not be read.";
 });
 editTeam(); render();
