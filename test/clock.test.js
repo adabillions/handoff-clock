@@ -42,3 +42,17 @@ test("share links round trip and untrusted settings are checked", () => {
   assert.equal(decode("day=2026-01-01&team=%7D"), null);
   assert.throws(() => calculate("2026-02-31", DEFAULT_TEAM));
 });
+
+test("links from the three-city edition import without depending on picker order", () => {
+  const fragment = "#day=2027-05-01&at=45&city0=0-36-68&city1=1-30-61&city2=2-80-16";
+  const plan = decode(fragment);
+  assert.deepEqual(plan, {date: "2027-05-01", team: [
+    shift("America/New_York", 540, 1020),
+    shift("Europe/London", 450, 915),
+    shift("Africa/Lagos", 1200, 240)
+  ]});
+  assert.deepEqual(decode(encode(plan) + "&at=45"), plan);
+  assert.equal(decode(fragment.replace("2-80", "99-80")), null);
+  assert.equal(decode(fragment.replace("2-80", "2-96")), null);
+  assert.equal(decode(fragment.replace("city1", "oops")), null);
+});

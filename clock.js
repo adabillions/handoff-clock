@@ -20,7 +20,7 @@
   }
 
   function validDate(value) {
-    if (typeof value !== "string" || !/^(20\d{2})-\d{2}-\d{2}$/.test(value)) return false;
+    if (typeof value !== "string" || !/^(?:19|20)\d{2}-\d{2}-\d{2}$/.test(value)) return false;
     const date = new Date(value + "T00:00:00Z");
     return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
   }
@@ -98,12 +98,25 @@
     return new URLSearchParams({day: state.date, team: JSON.stringify(state.team)}).toString();
   }
 
+  // The first portfolio edition used fixed indices and 15-minute slots.
+  // Keep this order independent of the live time zone picker.
+  const portfolioZones = "America/New_York Europe/London Africa/Lagos Africa/Accra Africa/Cairo Africa/Casablanca Africa/Johannesburg Africa/Nairobi Africa/Dakar Africa/Kigali Africa/Addis_Ababa America/Chicago America/Denver America/Los_Angeles America/Phoenix America/Toronto America/Vancouver America/Mexico_City America/Sao_Paulo America/Lima America/Bogota America/Argentina/Buenos_Aires America/Anchorage Pacific/Honolulu Asia/Shanghai Asia/Tokyo Asia/Seoul Asia/Manila Asia/Kolkata Asia/Kathmandu Asia/Karachi Asia/Singapore Asia/Dubai Asia/Bangkok Asia/Hong_Kong Asia/Jakarta Asia/Dhaka Asia/Riyadh Asia/Taipei Europe/Berlin Europe/Lisbon Europe/Paris Europe/Zurich Europe/Madrid Europe/Amsterdam Europe/Athens Europe/Dublin Europe/Rome Europe/Warsaw Europe/Istanbul Europe/Stockholm Europe/Prague Atlantic/Reykjavik Australia/Sydney Australia/Melbourne Australia/Perth Australia/Adelaide Pacific/Auckland UTC".split(" ");
+
+  function legacyTeam(params) {
+    return [0, 1, 2].map(i => {
+      const raw = params.get("city" + i);
+      if (!/^\d{1,2}-\d{1,2}-\d{1,2}$/.test(raw)) return null;
+      const [index, start, end] = raw.split("-").map(Number);
+      return {zone: portfolioZones[index], start: start * STEP, end: end * STEP};
+    });
+  }
+
   function decode(fragment) {
     if (!fragment || fragment.length > 9000) return null;
     try {
       const p = new URLSearchParams(fragment.replace(/^#/, ""));
       const date = p.get("day");
-      const team = JSON.parse(p.get("team"));
+      const team = p.has("team") ? JSON.parse(p.get("team")) : legacyTeam(p);
       return validDate(date) && validTeam(team) ? {date, team} : null;
     } catch { return null; }
   }

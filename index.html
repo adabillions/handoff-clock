@@ -1,69 +1,168 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f4f7f5">
-  <meta name="description" content="Find shared working hours across time zones and share your team's handoff window.">
-  <title>Handoff Clock — Team overlap planner</title>
-  <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=2">
-  <script defer src="clock.js?v=2"></script>
-  <script defer src="app.js?v=2"></script>
-</head>
-<body>
-<a class="skip" href="#date">Skip to date</a>
-<header class="app-header">
-  <div class="shell masthead">
-    <div class="wordmark"><span class="mark" aria-hidden="true"></span>Handoff Clock</div>
-    <button id="share" class="button primary" type="button"><span class="link-icon" aria-hidden="true"></span>Copy planner link</button>
-  </div>
-</header>
-<main class="shell">
-  <div class="intro">
-    <div><h1>Overlap planner</h1><p>Find the hours your team can be online together.</p></div>
-    <div class="date-area">
-      <label class="control-label" for="date">Planning date <span>(UTC)</span></label>
-      <div class="date-group">
-        <div class="date-controls">
-          <button id="prev" type="button" aria-label="Previous UTC day"><i class="chevron left" aria-hidden="true"></i></button>
-          <input id="date" type="date" min="2000-01-01" max="2099-12-31" aria-label="Planning date in UTC" required>
-          <button id="next" type="button" aria-label="Next UTC day"><i class="chevron" aria-hidden="true"></i></button>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Handoff Clock · Time zone planner</title>
+    <meta
+      name="description"
+      content="Find time to meet across up to eight cities. Compare working hours, preview the local time and share your schedule."
+    />
+    <meta name="theme-color" content="#171631" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23ffb673'/%3E%3Cpath d='M16 5V16L23 20' stroke='%23171631' stroke-width='3' fill='none'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="style.css?v=3" />
+    <link rel="canonical" href="https://adabillions.github.io/handoff-clock/" />
+    <meta property="og:title" content="Handoff Clock | Ada Builds" />
+    <meta property="og:image" content="https://adabillions.github.io/handoff-clock/assets/planner.png" />
+  </head>
+  <body>
+    <svg style="display: none" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></symbol>
+      <symbol id="right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></symbol>
+      <symbol id="down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7" /></symbol>
+      <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7" /></symbol>
+      <symbol id="calendar" viewBox="0 0 24 24">
+        <rect x="3" y="5" width="18" height="16" rx="3" />
+        <path d="M3 10h18M8 3v4m8-4v4" />
+      </symbol>
+      <symbol id="link" viewBox="0 0 24 24">
+        <path d="M10 7 13 4a5 5 0 0 1 7 7l-3 3M7 10l-3 3a5 5 0 0 0 7 7l3-3m-6-1 8-8" />
+      </symbol>
+      <symbol id="copy" viewBox="0 0 24 24">
+        <rect x="8" y="8" width="13" height="13" rx="3" />
+        <path d="M15 5a2 2 0 0 0-2-2H6a3 3 0 0 0-3 3v7a2 2 0 0 0 2 2" />
+      </symbol>
+      <symbol id="edit" viewBox="0 0 24 24"><path d="m4 20 5-1L21 7l-4-4L5 15ZM14 6l4 4" /></symbol>
+    </svg>
+    <a class="skip" href="#date">Skip to date</a>
+    <main>
+      <section id="vista">
+        <canvas id="sky" aria-hidden="true"></canvas>
+        <header>
+          <h1>
+            <svg class="brand" viewBox="0 0 44 44">
+              <circle cx="22" cy="22" r="19" stroke-width="3" />
+              <path d="M22 11v11l8 5" stroke-width="3" />
+              <circle cx="22" cy="22" r="2" /></svg
+            >Handoff Clock
+          </h1>
+          <div class="date">
+            <button id="prev" aria-label="Previous day">
+              <svg><use href="#left" /></svg>
+            </button>
+            <label
+              ><svg><use href="#calendar" /></svg><span id="date-text"></span
+              ><input
+                aria-label="Planning date in UTC"
+                id="date"
+                type="date"
+                required
+                min="1900-01-01"
+                max="2099-12-31"
+            /></label>
+            <button id="next" aria-label="Next day">
+              <svg><use href="#right" /></svg></button
+            ><button id="today">Today</button>
+          </div>
+          <nav>
+            <a href="https://adabuilds.com/work/handoff-clock/" aria-label="Back to portfolio"
+              ><svg><use href="#back" /></svg><span>Portfolio</span></a
+            ><button id="share">
+              <svg><use href="#link" /></svg>Share<span> plan</span>
+            </button>
+          </nav>
+        </header>
+        <div id="clocks" class="wrap"></div>
+      </section>
+      <section id="planner" class="wrap">
+        <div class="heading">
+          <div>
+            <h2 id="overlap" aria-live="polite"></h2>
+            <div class="ranges">
+              <p id="when"></p>
+              <button id="local" aria-haspopup="dialog">Local times</button>
+            </div>
+          </div>
+          <div class="buttons">
+            <button id="dial" aria-haspopup="dialog" aria-label="View clock face">
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9" />
+                <circle cx="12" cy="12" r="6" />
+                <path d="M12 9v3l2 1" /></svg
+              ><span>Clock face</span>
+            </button>
+            <button id="copy-time">
+              <svg><use href="#copy" /></svg><span>Copy times</span>
+            </button>
+          </div>
         </div>
-        <button id="today" class="button today" type="button">Today</button>
+        <div class="chart">
+          <div class="labels">
+            <span>Working hours</span>
+            <div id="labels"></div>
+          </div>
+          <div class="plot">
+            <div id="axis" aria-hidden="true"></div>
+            <div id="bands"></div>
+            <div id="needle" aria-hidden="true"><span></span></div>
+            <input
+              id="scrub"
+              type="range"
+              min="0"
+              max="95"
+              step="1"
+              value="58"
+              aria-label="Preview time in UTC"
+            />
+          </div>
+        </div>
+        <div class="legend">
+          <span><i></i>Shared hours</span>
+          <p>Drag the line to compare local times</p>
+          <button id="add" aria-haspopup="dialog">+ Add city</button>
+        </div>
+        <footer>
+          <button id="help" aria-haspopup="dialog">How it works</button
+          ><a href="https://github.com/adabillions/handoff-clock">Source on GitHub ↗</a>
+        </footer>
+      </section>
+    </main>
+    <dialog id="detail" aria-labelledby="detail-title">
+      <div class="popup-header">
+        <h2 id="detail-title"></h2>
+        <button type="button" aria-label="Close" id="dismiss">×</button>
       </div>
-    </div>
-  </div>
-  <section class="board" aria-label="Team overlap planner">
-    <div class="summary-panel">
-      <div class="result-heading"><h2>Shared window</h2><span id="city-count"></span></div>
-      <div class="dial">
-        <div class="dial-art" aria-hidden="true"><div class="ticks"></div><div id="rings"></div><span class="dial-hour top">00</span><span class="dial-hour right">06</span><span class="dial-hour bottom">12</span><span class="dial-hour left">18</span></div>
-        <div class="dial-value"><strong id="total" aria-live="polite">…</strong><span>shared time</span></div>
-      </div>
-      <div id="ranges" class="ranges"></div>
-      <button id="copy" class="copy" type="button"><i class="copy-icon" aria-hidden="true"></i>Copy handoff summary</button>
-    </div>
-    <div class="timeline">
-      <div class="chart-heading"><h2>Working hours</h2><span class="utc" title="Coordinated Universal Time">UTC</span></div>
-      <div class="timeline-head">
-        <span>City / local hours</span>
-        <div class="scale" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
-      </div>
-      <div id="rows"></div>
-      <div class="timeline-row shared-row"><div class="row-name"><b>Everyone</b><small>Shared hours</small></div><div id="shared-bar" class="track" role="img" aria-label="Shared hours"></div></div>
-      <div class="chart-note"><span aria-hidden="true" class="shared-key"></span>Hatching marks hours shared by every city.</div>
-    </div>
-  </section>
-  <section class="settings" aria-labelledby="settings-title">
-    <div class="settings-head"><div><h2 id="settings-title">Team hours</h2><p>Set working hours in each city's local time.</p></div><button id="add" class="button add" type="button"><span aria-hidden="true">+</span> Add city</button></div>
-    <div id="editors"></div>
-    <details class="shift-help"><summary>How do overnight shifts work?</summary><p>Set an end time earlier than the start for an overnight shift. Matching start and end times give the city 24-hour availability.</p></details>
-  </section>
-  <footer><span>Handoff Clock</span><a href="https://github.com/adabillions/handoff-clock">Source on GitHub <span aria-hidden="true">↗</span></a></footer>
-</main>
-<p id="status" role="status" class="status"></p>
-<div id="manual" hidden><label id="manual-label" for="manual-text"></label><textarea id="manual-text" rows="5" readonly></textarea><button class="button primary" id="dismiss" type="button">Done</button></div>
-<noscript>Enable JavaScript to calculate overlapping working hours.</noscript>
-</body>
+      <div id="detail-body"></div>
+    </dialog>
+    <dialog id="hours" aria-labelledby="editor-title">
+      <form id="hours-form">
+        <h2 id="editor-title">Working hours</h2>
+        <label class="zone">Time zone<select id="zone"></select></label>
+        <p>
+          Set local working hours. Use an earlier end time for an overnight shift, or matching times for 24
+          hours.
+        </p>
+        <div class="fields">
+          <label>Start<select id="start"></select></label><label>End<select id="end"></select></label>
+        </div>
+        <div class="actions">
+          <button type="button" id="remove">Remove</button><button type="button" id="cancel">Cancel</button
+          ><button type="submit">Save</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="manual" aria-label="Copy to clipboard">
+      <h2>Copy to clipboard</h2>
+      <textarea aria-label="Text to copy" readonly></textarea>
+      <form method="dialog"><button>Done</button></form>
+    </dialog>
+    <div role="status" id="status"></div>
+    <noscript>Enable JavaScript to compare working hours.</noscript>
+    <script src="clock.js?v=3"></script>
+    <script src="sky.js?v=3"></script>
+    <script src="app.js?v=3"></script>
+  </body>
 </html>
